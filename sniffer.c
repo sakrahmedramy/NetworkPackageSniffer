@@ -82,9 +82,9 @@ void parse_ipv4_header(unsigned char *ip_start, struct ipv4_header *header) {
 
 int main(void) {
     int sock = socket(AF_PACKET, SOCK_RAW, htons(ETH_P_ALL));
-    // Open JSONL file once (append mode so it survives restarts)
+   
     FILE *f = fopen("packets.jsonl", "a");
-    // Make writes unbuffered so the Python reader sees lines immediately
+   
     setvbuf(f, NULL, _IONBF, 0);
 
     while (1) {
@@ -93,7 +93,7 @@ int main(void) {
 
         struct ethernet_frame frame = ethernet_unpack(buffer, n);
 
-        if (frame.ethertype == 0x0800 && n >= 14 + 20) { // basic IPv4 and min header size
+        if (frame.ethertype == 0x0800 && n >= 14 + 20) { 
             struct ipv4_header ipv4;
             parse_ipv4_header(frame.payload, &ipv4);
 
@@ -101,7 +101,7 @@ int main(void) {
             unsigned char ihl = ipv4.version_ihl & 0x0F;
             unsigned int ihl_bytes = ihl * 4;
 
-            // get printable IP addresses using inet_ntop
+        
             char srcip[INET_ADDRSTRLEN], destip[INET_ADDRSTRLEN];
             struct in_addr sa, da;
             memcpy(&sa.s_addr, &ipv4.src_addr, 4);
@@ -110,11 +110,11 @@ int main(void) {
             inet_ntop(AF_INET, &da, destip, sizeof(destip));
 
             int sport = 0, dport = 0;
-            // ensure L4 header exists
+          
             if ((ipv4.protocol == 6 || ipv4.protocol == 17) &&
                 n >= 14 + ihl_bytes + 4) {
                 unsigned char *l4 = frame.payload + ihl_bytes;
-                // safe memcpy to avoid unaligned access
+                
                 uint16_t sp, dp;
                 memcpy(&sp, l4, 2);
                 memcpy(&dp, l4 + 2, 2);
@@ -125,7 +125,7 @@ int main(void) {
             char tsbuf[32];
             ts_ms(tsbuf, sizeof(tsbuf));
 
-            // write one JSON object per line (JSON Lines)
+          
             fprintf(f,
                 "{\"ts\":%s,\"eth\":\"0x0800\",\"proto\":\"IPv4\",\"l3_proto\":%u,"
                 "\"src\":\"%s\",\"dst\":\"%s\",\"l4\":\"%s\",\"sport\":%d,\"dport\":%d,\"len\":%u}\n",
@@ -140,13 +140,13 @@ int main(void) {
             );
         }
         else if (frame.ethertype == 0x86DD) {
-            // Minimal IPv6 handling: write a short JSON line identifying IPv6 frame
+            
             char tsbuf[32];
             ts_ms(tsbuf, sizeof(tsbuf));
             fprintf(f, "{\"ts\":%s,\"eth\":\"0x86DD\",\"proto\":\"IPv6\"}\n", tsbuf);
         }
         else {
-            // non-ip frames: optionally log or ignore
+            
         }
     }
 
