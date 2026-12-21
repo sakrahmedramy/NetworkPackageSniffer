@@ -132,7 +132,7 @@ int main(void) {
                 tsbuf,
                 (unsigned)ipv4.protocol,
                 srcip,
-                dstip,
+                destip,
                 (ipv4.protocol == 6 ? "TCP" : (ipv4.protocol == 17 ? "UDP" : "OTHER")),
                 sport,
                 dport,
