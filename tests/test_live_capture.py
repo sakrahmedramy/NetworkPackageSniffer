@@ -62,6 +62,15 @@ class LiveCaptureTest(unittest.TestCase):
         self.assertEqual(54322, found["dport"])
         self.assertEqual(24 + 8 + 5, found["len"])
 
+    def test_local_packet_is_written_once(self):
+        self.capture(54323)                                    # the sniffer is running now
+        self.sender.sendto(b"only one", ("127.0.0.1", 54324))
+        time.sleep(0.5)
+
+        with open(os.path.join(self.folder.name, "packets.jsonl")) as f:
+            ports = [json.loads(line).get("dport") for line in f]
+        self.assertEqual(1, ports.count(54324))
+
 
 if __name__ == "__main__":
     unittest.main()

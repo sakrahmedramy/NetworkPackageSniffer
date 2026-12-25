@@ -6,6 +6,7 @@
 #include <arpa/inet.h>
 #include <sys/socket.h>
 #include <net/ethernet.h>
+#include <net/if_arp.h>
 #include <linux/if_packet.h>
 #include <unistd.h>
 #include <time.h>
@@ -88,8 +89,14 @@ int main(void) {
     setvbuf(f, NULL, _IONBF, 0);
 
     while (1) {
-        ssize_t n = recvfrom(sock, buffer, sizeof(buffer), 0, NULL, NULL);
+        struct sockaddr_ll from;    // tells the interface and the direction of the packet
+        socklen_t from_len = sizeof(from);
+        ssize_t n = recvfrom(sock, buffer, sizeof(buffer), 0, (struct sockaddr *)&from, &from_len);
         if (n <= 0) continue;
+
+        // On loopback every packet is seen twice: when it leaves and when it arrives.
+        // Keep only the one that arrives.
+        if (from.sll_hatype == ARPHRD_LOOPBACK && from.sll_pkttype == PACKET_OUTGOING) continue;
 
         struct ethernet_frame frame = ethernet_unpack(buffer, n);
 

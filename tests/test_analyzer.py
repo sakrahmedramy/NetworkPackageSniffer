@@ -17,8 +17,8 @@ with patch("matplotlib.animation.FuncAnimation"), patch("matplotlib.pyplot.show"
     import analyzer
 
 
-def packet(l4="TCP", dst="1.1.1.1", dport=443):
-    return json.dumps({"l4": l4, "dst": dst, "dport": dport}) + "\n"
+def packet(l4="TCP", dst="1.1.1.1", sport=50000, dport=443):
+    return json.dumps({"l4": l4, "dst": dst, "sport": sport, "dport": dport}) + "\n"
 
 
 class AnalyzerTest(unittest.TestCase):
@@ -49,6 +49,20 @@ class AnalyzerTest(unittest.TestCase):
 
         self.assertEqual({"HTTP": 1, "HTTPS": 1, "DNS": 1, "SSH": 1, "Port 5000": 1},
                          self.analyzer.top_ports)
+
+    def test_question_and_answer_are_the_same_service(self):
+        self.write(packet(sport=50000, dport=443))  # computer -> website
+        self.write(packet(sport=443, dport=50000))  # website -> computer
+        self.analyzer.read_new()
+
+        self.assertEqual({"HTTPS": 2}, self.analyzer.top_ports)
+
+    def test_packet_without_ports_is_not_a_service(self):
+        self.write(packet("OTHER", sport=0, dport=0))  # for example a ping
+        self.analyzer.read_new()
+
+        self.assertEqual(1, self.analyzer.total)
+        self.assertEqual({}, self.analyzer.top_ports)
 
     def test_second_read_only_sees_new_lines(self):
         self.write(packet())
